@@ -19,6 +19,11 @@ endif()
 # Opt out of constexpr mutex constructor on windows to prevent vcredist issues
 if (WIN32)
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -D_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR")
+    option(UWP_BUILD "Only build static libs, launch via external cmake project." OFF)
+
+    if (UWP_BUILD)
+        add_compile_definitions(_UWP)
+    endif() 
 endif()
 
 if (APPLE)
@@ -145,7 +150,11 @@ add_custom_command(OUTPUT
 )
 
 # Main executable
-add_executable(DNZHRecompiled)
+if (NOT UWP_BUILD)
+    add_executable(DNZHRecompiled)
+else()
+    add_library(DNZHRecompiled STATIC)
+endif()
 
 set (SOURCES
     ${CMAKE_SOURCE_DIR}/src/main/main.cpp
@@ -277,6 +286,7 @@ if (WIN32)
     )
 
     # Copy SDL2 and dxc DLLs to output folder as post build step
+    if(NOT UWP_BUILD)
     add_custom_command(TARGET DNZHRecompiled POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${sdl2_SOURCE_DIR}/lib/x64/SDL2.dll"
@@ -295,6 +305,7 @@ if (WIN32)
 
     target_sources(DNZHRecompiled PRIVATE ${CMAKE_SOURCE_DIR}/icons/app.rc)
     target_link_libraries(DNZHRecompiled PRIVATE SDL2 Winmm.lib)
+    endif()
 endif()
 
 if (APPLE)
